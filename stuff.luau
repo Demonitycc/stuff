@@ -6,9 +6,18 @@ local signal_module, character_module = ...
 local combat_module = {}
 combat_module.config = {
     silent_aim = false,
-    magic_bullet = false, 
+    magic_bullet = false,
     target_part = "head"
 }
+
+local circle = Drawing.new"Circle"
+circle.Position = camera.ViewportSize / 2
+circle.Visible = true
+circle.NumSides = 128
+circle.Color = Color3.fromRGB(255, 255, 255)
+circle.Radius = 150
+
+combat_module.fov_circle = circle
 
 function combat_module:get_closest_char()
     local characters = character_module:get_characters()
@@ -22,7 +31,7 @@ function combat_module:get_closest_char()
         if on_screen and not char:is_friendly() then
             local distance = (Vector2.new(screen_pos.X, screen_pos.Y) - (camera.ViewportSize / 2)).Magnitude
 
-            if distance <= 150 then -- FOV radius
+            if distance <= self.fov_circle.Radius then
                 local direction = (primary_cf.Position - camera.CFrame.Position).Unit
                 local angle = math.acos(camera.CFrame.LookVector:Dot(direction))
 
@@ -48,8 +57,7 @@ signal_module:hook_invoke(BULLET_FIRE_SUB_CODE, function(ret_val)
         if closest_char then
             local target_part = closest_char:get_body_part(config.target_part)
             local speed = static_data.velocity
-
-            local bullet_data = debug.getstack(2, 6) 
+            local bullet_data = debug.getstack(3, 6)
             local bullet_pos = bullet_data.startP
             local target_pos = target_part.CFrame.Position
 
